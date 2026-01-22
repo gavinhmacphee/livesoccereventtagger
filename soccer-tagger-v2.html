@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Soccer Event Tagger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #f5f5f5;
+            height: 100%;
+            width: 100%;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+        .tabs {
+            display: flex;
+            background: white;
+            border-bottom: 2px solid #ddd;
+            flex-shrink: 0;
+        }
+        .tab {
+            flex: 1;
+            padding: 16px 8px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            color: #666;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .tab.active {
+            background: white;
+            color: #007bff;
+            border-bottom: 3px solid #007bff;
+        }
+        .tab-content {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .tab-content.active {
+            display: flex;
+        }
+        
+        /* GAME MODE */
+        .game-mode {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+        .game-header {
+            background: white;
+            padding: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+        }
+        .mode-selector {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #333;
+        }
+        .mode-btn.active {
+            background: #17a2b8;
+            color: white;
+            border-color: #17a2b8;
+        }
+        .match-info {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .match-info input {
+            flex: 1;
+            height: 44px;
+            padding: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            box-sizing: border-box;
+        }
+        .half-selector {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .half-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #333;
+        }
+        .half-btn.active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        .game-center {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            margin: 8px;
+            padding: 16px;
+            border-radius: 12px;
+            min-height: 0;
+            border: 2px solid #dee2e6;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .timer-display {
+            font-size: 52px;
+            font-weight: bold;
+            color: #212529;
+            font-variant-numeric: tabular-nums;
+            margin: 12px 0;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .timer-controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .btn-timer-main {
+            padding: 12px 32px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #28a745;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        .btn-timer-main:active {
+            transform: scale(0.98);
+        }
+        .btn-timer-reset {
+            padding: 12px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #dc3545;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        .btn-timer-reset:active {
+            transform: scale(0.98);
+        }
+        .offset-display {
+            font-size: 13px;
+            color: #495057;
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+        .offset-display select {
+            padding: 6px 10px;
+            font-size: 13px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            margin-left: 8px;
+            background: white;
+        }
+        .tag-count-display {
+            font-size: 14px;
+            color: #495057;
+            font-weight: bold;
+            padding: 6px 12px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 6px;
+            display: none;
+        }
+        .game-footer {
+            background: white;
+            padding: 16px;
+            box-shadow: 0 -2px 8px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+        }
+        .tag-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .tag-btn {
+            flex: 1;
+            padding: 40px 20px;
+            font-size: 24px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+        .tag-btn:active {
+            transform: scale(0.98);
+        }
+        .tag-btn-green {
+            background: #28a745;
+        }
+        .tag-btn-red {
+            background: #dc3545;
+        }
+        .btn-undo {
+            width: 100%;
+            background: #6c757d;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        /* REVIEW MODE */
+        .review-mode {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        .section {
+            background: white;
+            padding: 16px;
+            margin-bottom: 16px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section h2 {
+            font-size: 18px;
+            margin-bottom: 12px;
+            color: #555;
+        }
+        .match-header {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            font-weight: bold;
+            color: #555;
+        }
+        .tag-item {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .tag-item:last-child {
+            border-bottom: none;
+        }
+        .tag-info {
+            flex: 1;
+        }
+        .tag-timestamp {
+            font-weight: bold;
+            font-size: 18px;
+        }
+        .tag-color-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        .tag-color-green {
+            background: #28a745;
+        }
+        .tag-color-red {
+            background: #dc3545;
+        }
+        .tag-delete {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+            padding: 14px;
+            width: 100%;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+            padding: 14px;
+            width: 100%;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            padding: 12px;
+            width: 100%;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+            padding: 14px;
+            width: 100%;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .collapsible-header {
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            margin-top: 12px;
+        }
+        .collapsible-content {
+            display: none;
+            padding: 12px 0;
+        }
+        .collapsible-content.show {
+            display: block;
+        }
+        
+        /* SETTINGS MODE */
+        .settings-mode {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        .label-editor {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .label-editor input {
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .category-list {
+            margin: 12px 0;
+        }
+        .category-tag {
+            display: inline-block;
+            background: #e9ecef;
+            padding: 8px 12px;
+            margin: 4px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .category-tag button {
+            background: none;
+            border: none;
+            color: #dc3545;
+            cursor: pointer;
+            margin-left: 6px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .add-category-box {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .add-category-box input {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .add-category-box button {
+            padding: 12px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        /* SYNC MODE */
+        .sync-mode {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        .sync-type-toggle {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .sync-type-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #333;
+        }
+        .sync-type-btn.active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        .sync-content {
+            display: none;
+        }
+        .sync-content.active {
+            display: block;
+        }
+        .helper-text {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+            font-style: italic;
+        }
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 12px 0;
+            color: #856404;
+        }
+        .success-box {
+            background: #d4edda;
+            border: 1px solid #28a745;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 12px 0;
+            color: #155724;
+        }
+        .preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 14px;
+        }
+        .preview-table th {
+            background: #f8f9fa;
+            padding: 8px;
+            text-align: left;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .preview-table td {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        input[type="file"] {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+        input[type="number"] {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 150px;
+        }
+        
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.show {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        .modal-buttons .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .modal-buttons .btn-save {
+            background: #28a745;
+            color: white;
+        }
+        .modal-buttons .btn-skip {
+            background: #6c757d;
+            color: white;
+        }
+        label {
+            display: block;
+            margin-bottom: 4px;
+            color: #555;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+        select {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            background: white;
+            min-height: 44px;
+        }
+        textarea {
+            width: 100%;
+            padding: 12px;
+            font-size: 14px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+            resize: vertical;
+            min-height: 200px;
+        }
+        .success-msg {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .timer-display {
+                font-size: 64px;
+            }
+            .tag-btn {
+                padding: 32px 16px;
+                font-size: 20px;
+            }
+            .preview-table {
+                font-size: 12px;
+            }
+            .preview-table th, .preview-table td {
+                padding: 6px;
+            }
+        }
+
+        /* Match info input override - ensure identical height on all devices */
+        .match-info input[type="date"],
+        .match-info input[type="text"] {
+            flex: 1 !important;
+            height: 44px !important;
+            padding: 10px 12px !important;
+            font-size: 14px !important;
+            line-height: 1.5 !important;
+            margin-bottom: 0 !important;
+            box-sizing: border-box !important;
+            -webkit-appearance: none !important;
+            appearance: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('game')">⚽ Game</button>
+        <button class="tab" onclick="switchTab('review')">📋 Review</button>
+        <button class="tab" onclick="switchTab('sync')">🎬 Sync</button>
+        <button class="tab" onclick="switchTab('settings')">⚙️ Settings</button>
+    </div>
+
+    <!-- GAME MODE -->
+    <div id="gameTab" class="tab-content active">
+        <div class="game-mode">
+            <div class="game-header">
+                <div class="mode-selector">
+                    <button class="mode-btn active" onclick="setTagMode('Team')">Team</button>
+                    <button class="mode-btn" onclick="setTagMode('Player')">Player</button>
+                    <button class="mode-btn" onclick="setTagMode('Opponent')">Opponent</button>
+                </div>
+                <div class="match-info">
+                    <input type="date" id="matchDate">
+                    <input type="text" id="opponent" placeholder="Opponent">
+                    <input type="text" id="playerName" placeholder="Player Name / Number" style="display:none;">
+                </div>
+                <div class="half-selector">
+                    <button class="half-btn active" onclick="setHalf(1)">1st Half</button>
+                    <button class="half-btn" onclick="setHalf(2)">2nd Half</button>
+                </div>
+            </div>
+            
+            <div class="game-center">
+                <div class="timer-display" id="timerDisplay">00:00</div>
+                <div class="timer-controls">
+                    <button class="btn-timer-main" id="timerMainBtn" onclick="toggleTimer()">Start</button>
+                    <button class="btn-timer-reset" onclick="resetTimer()">Reset</button>
+                </div>
+                <div class="offset-display">
+                    Rewind Offset: 
+                    <select id="offset">
+                        <option value="0">0s</option>
+                        <option value="-15" selected>-15s</option>
+                        <option value="-30">-30s</option>
+                    </select>
+                </div>
+                <div class="tag-count-display">
+                    <span id="gameTagCount">0</span> tags
+                </div>
+            </div>
+            
+            <div class="game-footer">
+                <div class="tag-buttons">
+                    <button class="tag-btn tag-btn-green" onclick="createTag('green')"><span id="greenBtnText">🟢<br>GOOD</span></button>
+                    <button class="tag-btn tag-btn-red" onclick="createTag('red')"><span id="redBtnText">🔴<br>BAD</span></button>
+                </div>
+                <button class="btn-undo" onclick="undoLastTag()">Undo Last Tag</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- REVIEW MODE -->
+    <div id="reviewTab" class="tab-content">
+        <div class="review-mode">
+            <div class="section">
+                <h2>Tags (<span id="reviewTagCount">0</span>)</h2>
+                <div class="match-header" id="matchHeader">Match</div>
+                <div id="tagList"></div>
+            </div>
+            
+            <div class="section">
+                <h2>Export</h2>
+                <button class="btn-primary" onclick="exportCSVDownload()">📥 Download CSV</button>
+                <button class="btn-success" onclick="exportSportscodeXML()">📥 Download Sportscode XML</button>
+                <button class="btn-danger" onclick="clearMatch()">Clear All Tags</button>
+                
+                <div class="collapsible-header" onclick="toggleCollapsible('advanced')">
+                    <span>Advanced Options</span>
+                    <span id="advancedArrow">▼</span>
+                </div>
+                <div id="advanced" class="collapsible-content">
+                    <button class="btn-secondary" onclick="exportCSVCopy()">📋 Copy CSV to Clipboard</button>
+                    <button class="btn-secondary" onclick="showCSVPreview()">👁️ View CSV</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SYNC MODE -->
+    <div id="syncTab" class="tab-content">
+        <div class="sync-mode">
+            <div class="section">
+                <h2>Sync to Video (Post-Match)</h2>
+                <p style="color: #666; margin-bottom: 12px;">Upload your exported file and sync timestamps to your video.</p>
+                
+                <div class="sync-type-toggle">
+                    <button class="sync-type-btn active" onclick="switchSyncType('csv')">Sync CSV</button>
+                    <button class="sync-type-btn" onclick="switchSyncType('xml')">Sync Sportscode XML</button>
+                </div>
+            </div>
+
+            <!-- CSV SYNC -->
+            <div id="csvSyncContent" class="sync-content active">
+                <div class="section">
+                    <label>Upload CSV File</label>
+                    <input type="file" id="csvUpload" accept=".csv" onchange="handleCSVUpload(event)">
+                    <div id="csvUploadStatus"></div>
+                </div>
+
+                <div class="section" id="csvVideoAlignmentSection" style="display:none;">
+                    <h2>Video Alignment</h2>
+                    <p class="helper-text">Enter the video timestamp where kickoff occurs for each half.</p>
+                    
+                    <label>1st Half Kickoff (video timestamp mm:ss)</label>
+                    <input type="text" id="csvKickoff1" placeholder="00:00" onchange="updateCSVPreview()">
+                    
+                    <label>2nd Half Kickoff (video timestamp mm:ss) - Optional</label>
+                    <input type="text" id="csvKickoff2" placeholder="Leave blank to use 1st half offset" onchange="updateCSVPreview()">
+
+                    <div id="csvAlignmentWarning"></div>
+                </div>
+
+                <div class="section" id="csvPreviewSection" style="display:none;">
+                    <h2>Preview (First 10 Tags)</h2>
+                    <div style="overflow-x: auto;">
+                        <table class="preview-table">
+                            <thead>
+                                <tr>
+                                    <th>Half</th>
+                                    <th>Match Time</th>
+                                    <th>Video Time</th>
+                                    <th>Color</th>
+                                    <th>Category</th>
+                                </tr>
+                            </thead>
+                            <tbody id="csvPreviewBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="section" id="csvExportSection" style="display:none;">
+                    <h2>Export Corrected Files</h2>
+                    <button class="btn-primary" onclick="downloadCorrectedCSV()">📥 Download Corrected CSV</button>
+                    <button class="btn-success" onclick="downloadCorrectedSportscodeXML()">📥 Download Corrected Sportscode XML</button>
+                    <button class="btn-secondary" onclick="copyCorrectedCSV()">📋 Copy Corrected CSV to Clipboard</button>
+                </div>
+            </div>
+
+            <!-- XML SYNC -->
+            <div id="xmlSyncContent" class="sync-content">
+                <div class="section">
+                    <label>Upload Sportscode XML File</label>
+                    <input type="file" id="xmlUpload" accept=".xml" onchange="handleXMLUpload(event)">
+                    <div id="xmlUploadStatus"></div>
+                </div>
+
+                <div class="section" id="xmlVideoAlignmentSection" style="display:none;">
+                    <h2>Video Alignment</h2>
+                    <p class="helper-text">Enter the video timestamp where kickoff occurs for each half.</p>
+                    
+                    <label>1st Half Kickoff (video timestamp mm:ss)</label>
+                    <input type="text" id="xmlKickoff1" placeholder="00:00" onchange="updateXMLPreview()">
+                    
+                    <label>2nd Half Kickoff (video timestamp mm:ss) - Optional</label>
+                    <input type="text" id="xmlKickoff2" placeholder="Leave blank to use 1st half offset" onchange="updateXMLPreview()">
+
+                    <div style="margin-top: 16px;">
+                        <label>Half Handling</label>
+                        <select id="halfHandling" onchange="updateXMLPreview()">
+                            <option value="single">Single offset (apply kickoff1 to all events)</option>
+                            <option value="split">Split by threshold</option>
+                        </select>
+                        
+                        <div id="thresholdContainer" style="display:none; margin-top: 8px;">
+                            <label>Threshold (seconds) - Events at or above this are treated as 2nd half</label>
+                            <input type="number" id="thresholdSeconds" value="2700" onchange="updateXMLPreview()">
+                            <p class="helper-text">Default 2700 = 45:00</p>
+                        </div>
+                    </div>
+
+                    <div id="xmlAlignmentWarning"></div>
+                </div>
+
+                <div class="section" id="xmlPreviewSection" style="display:none;">
+                    <h2>Preview (First 10 Instances)</h2>
+                    <div style="overflow-x: auto;">
+                        <table class="preview-table">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Original Start</th>
+                                    <th>New Start</th>
+                                    <th>Original End</th>
+                                    <th>New End</th>
+                                </tr>
+                            </thead>
+                            <tbody id="xmlPreviewBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="section" id="xmlExportSection" style="display:none;">
+                    <h2>Export Corrected XML</h2>
+                    <button class="btn-success" onclick="downloadCorrectedXML()">📥 Download Corrected Sportscode XML</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODE -->
+    <div id="settingsTab" class="tab-content">
+        <div class="settings-mode">
+            <div class="section">
+                <h2>Button Labels</h2>
+                <p style="color: #666; margin-bottom: 12px;">Customize the tag button labels</p>
+                <div class="label-editor">
+                    <div>
+                        <label>Green Button Label</label>
+                        <input type="text" id="greenLabel" placeholder="e.g., Positive" onchange="updateButtonLabels()">
+                    </div>
+                    <div>
+                        <label>Red Button Label</label>
+                        <input type="text" id="redLabel" placeholder="e.g., Area for Improvement" onchange="updateButtonLabels()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Categories</h2>
+                <p style="color: #666; margin-bottom: 12px;">Customize categories for your tags</p>
+                <div id="categoryList" class="category-list"></div>
+                <div class="add-category-box">
+                    <input type="text" id="newCategoryInput" placeholder="New category">
+                    <button onclick="addCategory()">Add</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div class="modal" id="tagModal">
+        <div class="modal-content">
+            <h2>Tag Details</h2>
+            <p id="tagTimestamp" style="margin-bottom: 16px; font-weight: bold; font-size: 18px;"></p>
+            <label>Category (optional)</label>
+            <select id="tagCategory"></select>
+            <label>Note (optional)</label>
+            <input type="text" id="tagNote" placeholder="Add a note">
+            <div class="modal-buttons">
+                <button class="btn btn-save" onclick="saveTagDetails()">Save</button>
+                <button class="btn btn-skip" onclick="skipTagDetails()">Skip</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="csvModal">
+        <div class="modal-content">
+            <h2>CSV Preview</h2>
+            <textarea id="csvPreview" readonly></textarea>
+            <div class="modal-buttons">
+                <button class="btn btn-save" onclick="copyCSVFromPreview()">Copy</button>
+                <button class="btn btn-skip" onclick="closeCsvModal()">Close</button>
+            </div>
+            <div id="copySuccess" style="display:none;" class="success-msg">✓ Copied!</div>
+        </div>
+    </div>
+
+    <script>
+        let timerSeconds = 0;
+        let timerInterval = null;
+        let isRunning = false;
+        let currentHalf = 1;
+        let pendingTagId = null;
+        let lastUsedCategory = '';
+        let uploadedTags = [];
+        let uploadedXMLDoc = null;
+        let uploadedXMLInstances = [];
+        let currentTagMode = 'Team';
+
+        const defaultCategories = ['Decision', 'Technique', 'Positioning', 'Pressing', 'Transition', 'Communication'];
+
+        document.getElementById('matchDate').valueAsDate = new Date();
+
+        function getTagMode() {
+            const stored = localStorage.getItem('tagMode');
+            return stored || 'Team';
+        }
+
+        function setTagMode(mode) {
+            currentTagMode = mode;
+            localStorage.setItem('tagMode', mode);
+            
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            if (mode === 'Team') {
+                document.querySelectorAll('.mode-btn')[0].classList.add('active');
+            } else if (mode === 'Player') {
+                document.querySelectorAll('.mode-btn')[1].classList.add('active');
+            } else if (mode === 'Opponent') {
+                document.querySelectorAll('.mode-btn')[2].classList.add('active');
+            }
+            
+            if (mode === 'Player') {
+                document.getElementById('opponent').style.display = 'none';
+                document.getElementById('playerName').style.display = 'block';
+            } else {
+                document.getElementById('opponent').style.display = 'block';
+                document.getElementById('playerName').style.display = 'none';
+            }
+        }
+
+        function getButtonLabels() {
+            const stored = localStorage.getItem('buttonLabels');
+            return stored ? JSON.parse(stored) : { green: '🟢<br>GOOD', red: '🔴<br>BAD' };
+        }
+
+        function saveButtonLabels(labels) {
+            localStorage.setItem('buttonLabels', JSON.stringify(labels));
+        }
+
+        function updateButtonLabels() {
+            const greenText = document.getElementById('greenLabel').value.trim();
+            const redText = document.getElementById('redLabel').value.trim();
+            
+            const labels = {
+                green: greenText ? '🟢<br>' + greenText : '🟢<br>GOOD',
+                red: redText ? '🔴<br>' + redText : '🔴<br>BAD'
+            };
+            
+            saveButtonLabels(labels);
+            applyButtonLabels();
+        }
+
+        function applyButtonLabels() {
+            const labels = getButtonLabels();
+            document.getElementById('greenBtnText').innerHTML = labels.green;
+            document.getElementById('redBtnText').innerHTML = labels.red;
+        }
+
+        function loadButtonLabels() {
+            const labels = getButtonLabels();
+            const greenParts = labels.green.split('<br>');
+            const redParts = labels.red.split('<br>');
+            
+            document.getElementById('greenLabel').value = greenParts[1] === 'GOOD' ? '' : greenParts[1];
+            document.getElementById('redLabel').value = redParts[1] === 'BAD' ? '' : redParts[1];
+            
+            applyButtonLabels();
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            
+            if (tab === 'game') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('gameTab').classList.add('active');
+            } else if (tab === 'review') {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('reviewTab').classList.add('active');
+                renderTags();
+            } else if (tab === 'sync') {
+                document.querySelectorAll('.tab')[2].classList.add('active');
+                document.getElementById('syncTab').classList.add('active');
+            } else if (tab === 'settings') {
+                document.querySelectorAll('.tab')[3].classList.add('active');
+                document.getElementById('settingsTab').classList.add('active');
+            }
+        }
+
+        function switchSyncType(type) {
+            document.querySelectorAll('.sync-type-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.sync-content').forEach(content => content.classList.remove('active'));
+            
+            if (type === 'csv') {
+                document.querySelectorAll('.sync-type-btn')[0].classList.add('active');
+                document.getElementById('csvSyncContent').classList.add('active');
+            } else if (type === 'xml') {
+                document.querySelectorAll('.sync-type-btn')[1].classList.add('active');
+                document.getElementById('xmlSyncContent').classList.add('active');
+            }
+        }
+
+        function initCategories() {
+            let categories = getCategories();
+            if (categories.length === 0) {
+                categories = defaultCategories;
+                saveCategories(categories);
+            }
+            renderCategories();
+        }
+
+        function getCategories() {
+            const stored = localStorage.getItem('categories');
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        function saveCategories(categories) {
+            localStorage.setItem('categories', JSON.stringify(categories));
+        }
+
+        function renderCategories() {
+            const categories = getCategories();
+            const listEl = document.getElementById('categoryList');
+            
+            if (categories.length === 0) {
+                listEl.innerHTML = '<p style="color:#999;">No categories</p>';
+            } else {
+                listEl.innerHTML = categories.map((cat, idx) => 
+                    `<span class="category-tag">${cat}<button onclick="deleteCategory(${idx})">×</button></span>`
+                ).join('');
+            }
+
+            updateCategoryDropdown();
+        }
+
+        function updateCategoryDropdown() {
+            const categories = getCategories();
+            const select = document.getElementById('tagCategory');
+            select.innerHTML = '<option value="">-- None --</option>' + 
+                categories.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+        }
+
+        function addCategory() {
+            const input = document.getElementById('newCategoryInput');
+            const value = input.value.trim();
+            
+            if (!value) return;
+            
+            const categories = getCategories();
+            if (!categories.includes(value)) {
+                categories.push(value);
+                saveCategories(categories);
+                renderCategories();
+            }
+            
+            input.value = '';
+        }
+
+        function deleteCategory(idx) {
+            if (confirm('Delete this category?')) {
+                const categories = getCategories();
+                categories.splice(idx, 1);
+                saveCategories(categories);
+                renderCategories();
+            }
+        }
+
+        function toggleCollapsible(id) {
+            const content = document.getElementById(id);
+            const arrow = document.getElementById(id + 'Arrow');
+            content.classList.toggle('show');
+            arrow.textContent = content.classList.contains('show') ? '▲' : '▼';
+        }
+
+        function setHalf(half) {
+            currentHalf = half;
+            document.querySelectorAll('.half-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx + 1 === half);
+            });
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+
+        function parseTimeToSeconds(timeStr) {
+            if (!timeStr || timeStr.trim() === '') return 0;
+            const parts = timeStr.trim().split(':');
+            if (parts.length !== 2) return 0;
+            const mins = parseInt(parts[0]) || 0;
+            const secs = parseInt(parts[1]) || 0;
+            return mins * 60 + secs;
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            isRunning = true;
+            document.getElementById('timerMainBtn').textContent = 'Pause';
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                document.getElementById('timerDisplay').textContent = formatTime(timerSeconds);
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            document.getElementById('timerMainBtn').textContent = 'Resume';
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timerSeconds = 0;
+            document.getElementById('timerDisplay').textContent = '00:00';
+            document.getElementById('timerMainBtn').textContent = 'Start';
+        }
+
+        function createTag(color) {
+            const offset = parseInt(document.getElementById('offset').value);
+            const adjustedSeconds = Math.max(0, timerSeconds + offset);
+            const timestamp = formatTime(adjustedSeconds);
+
+            const opponentValue = document.getElementById('opponent').value || 'Unknown';
+            const playerValue = document.getElementById('playerName').value || 'Unknown';
+            
+            let subject;
+            if (currentTagMode === 'Player') {
+                subject = playerValue;
+            } else {
+                subject = opponentValue;
+            }
+
+            const tag = {
+                id: Date.now().toString(),
+                date: document.getElementById('matchDate').value,
+                opponent: opponentValue,
+                mode: currentTagMode,
+                subject: subject,
+                half: currentHalf,
+                timestamp_mmss: timestamp,
+                timestamp_seconds: adjustedSeconds,
+                tag_color: color,
+                category: '',
+                note: ''
+            };
+
+            const tags = getTags();
+            tags.push(tag);
+            localStorage.setItem('tags', JSON.stringify(tags));
+            
+            pendingTagId = tag.id;
+            document.getElementById('tagTimestamp').textContent = 'Tag at: ' + timestamp;
+            document.getElementById('tagCategory').value = lastUsedCategory;
+            document.getElementById('tagNote').value = '';
+            document.getElementById('tagModal').classList.add('show');
+            
+            updateTagCounts();
+        }
+
+        function saveTagDetails() {
+            if (!pendingTagId) return;
+            
+            const tags = getTags();
+            const tag = tags.find(t => t.id === pendingTagId);
+            
+            if (tag) {
+                tag.category = document.getElementById('tagCategory').value;
+                tag.note = document.getElementById('tagNote').value;
+                lastUsedCategory = tag.category;
+                localStorage.setItem('tags', JSON.stringify(tags));
+            }
+            
+            closeTagModal();
+        }
+
+        function skipTagDetails() {
+            closeTagModal();
+        }
+
+        function closeTagModal() {
+            document.getElementById('tagModal').classList.remove('show');
+            pendingTagId = null;
+        }
+
+        function getTags() {
+            const stored = localStorage.getItem('tags');
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        function updateTagCounts() {
+            const count = getTags().length;
+            document.getElementById('gameTagCount').textContent = count;
+            document.getElementById('reviewTagCount').textContent = count;
+        }
+
+        function renderTags() {
+            const tags = getTags();
+            const listEl = document.getElementById('tagList');
+            const date = document.getElementById('matchDate').value;
+            
+            let headerText;
+            if (currentTagMode === 'Player') {
+                const player = document.getElementById('playerName').value || 'Unknown';
+                headerText = `${date} – ${player}`;
+            } else {
+                const opponent = document.getElementById('opponent').value || 'Unknown';
+                headerText = `${date} vs ${opponent}`;
+            }
+            
+            document.getElementById('matchHeader').textContent = headerText;
+            
+            if (tags.length === 0) {
+                listEl.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">No tags yet</p>';
+                return;
+            }
+
+            listEl.innerHTML = tags.map((tag, idx) => `
+                <div class="tag-item">
+                    <div class="tag-info">
+                        <div>
+                            <span class="tag-color-dot tag-color-${tag.tag_color}"></span>
+                            <span class="tag-timestamp">${tag.timestamp_mmss}</span>
+                            <span style="font-size: 14px; color: #666;"> (${tag.half === 1 ? '1st' : '2nd'} Half)</span>
+                        </div>
+                        ${tag.category ? '<div style="font-size: 14px; margin-top: 4px; color: #555;">' + tag.category + '</div>' : ''}
+                        ${tag.note ? '<div style="font-size: 14px; color: #666; margin-top: 4px;">' + tag.note + '</div>' : ''}
+                    </div>
+                    <button class="tag-delete" onclick="deleteTag(${idx})">Delete</button>
+                </div>
+            `).reverse().join('');
+            
+            updateTagCounts();
+        }
+
+        function deleteTag(idx) {
+            const tags = getTags();
+            const actualIdx = tags.length - 1 - idx;
+            tags.splice(actualIdx, 1);
+            localStorage.setItem('tags', JSON.stringify(tags));
+            renderTags();
+        }
+
+        function undoLastTag() {
+            const tags = getTags();
+            if (tags.length > 0) {
+                tags.pop();
+                localStorage.setItem('tags', JSON.stringify(tags));
+                updateTagCounts();
+            }
+        }
+
+        function clearMatch() {
+            const tags = getTags();
+            if (tags.length === 0) {
+                alert('No tags to clear');
+                return;
+            }
+            
+            localStorage.setItem('tags', JSON.stringify([]));
+            renderTags();
+        }
+
+        function generateCSV() {
+            const tags = getTags();
+            if (tags.length === 0) {
+                return null;
+            }
+
+            let csv = 'date,mode,subject,opponent,half,timestamp_mmss,tag_color,category,note\n';
+            tags.forEach(tag => {
+                const note = (tag.note || '').replace(/"/g, '""');
+                const category = tag.category || '';
+                const mode = tag.mode || 'Team';
+                const subject = tag.subject || tag.opponent || 'Unknown';
+                const opponent = tag.opponent || 'Unknown';
+                csv += `${tag.date},"${mode}","${subject}","${opponent}",${tag.half},${tag.timestamp_mmss},${tag.tag_color},"${category}","${note}"\n`;
+            });
+            return csv;
+        }
+
+        function exportCSVDownload() {
+            const csv = generateCSV();
+            if (!csv) {
+                alert('No tags to export');
+                return;
+            }
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'soccer-event-tags-export.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportCSVCopy() {
+            const csv = generateCSV();
+            if (!csv) {
+                alert('No tags to export');
+                return;
+            }
+
+            navigator.clipboard.writeText(csv).then(() => {
+                alert('✓ CSV copied to clipboard!');
+            }).catch(() => {
+                showCSVPreview();
+            });
+        }
+
+        function showCSVPreview() {
+            const csv = generateCSV();
+            if (!csv) {
+                alert('No tags to export');
+                return;
+            }
+
+            document.getElementById('csvPreview').value = csv;
+            document.getElementById('csvModal').classList.add('show');
+            document.getElementById('copySuccess').style.display = 'none';
+        }
+
+        function closeCsvModal() {
+            document.getElementById('csvModal').classList.remove('show');
+        }
+
+        function copyCSVFromPreview() {
+            const textarea = document.getElementById('csvPreview');
+            textarea.select();
+            
+            try {
+                document.execCommand('copy');
+                document.getElementById('copySuccess').style.display = 'block';
+                setTimeout(() => {
+                    document.getElementById('copySuccess').style.display = 'none';
+                }, 2000);
+            } catch (err) {
+                alert('Please manually copy the text');
+            }
+        }
+
+        // SPORTSCODE XML FUNCTIONS
+        function generateSportscodeXML(tags) {
+            if (!tags || tags.length === 0) return null;
+
+            let xml = '<?xml version="1.0" encoding="utf-8"?>\n<file>\n\t<ALL_INSTANCES>\n';
+
+            tags.forEach((tag, idx) => {
+                const startSeconds = tag.timestamp_seconds;
+                const endSeconds = startSeconds + 8;
+                const baseCode = tag.category || (tag.tag_color === 'green' ? 'Good Moment' : 'Area for Improvement');
+                
+                let code;
+                const mode = tag.mode || 'Team';
+                if (mode === 'Team') {
+                    code = baseCode;
+                } else if (mode === 'Player') {
+                    const subject = tag.subject || '';
+                    if (subject && subject !== 'Unknown') {
+                        code = `${subject} – ${baseCode}`;
+                    } else {
+                        code = baseCode;
+                    }
+                } else if (mode === 'Opponent') {
+                    code = `OPP – ${baseCode}`;
+                } else {
+                    code = baseCode;
+                }
+
+                xml += `\t\t<instance>\n`;
+                xml += `\t\t\t<ID>${idx + 1}</ID>\n`;
+                xml += `\t\t\t<start>${startSeconds.toFixed(3)}</start>\n`;
+                xml += `\t\t\t<end>${endSeconds.toFixed(3)}</end>\n`;
+                xml += `\t\t\t<code>${escapeXml(code)}</code>\n`;
+                xml += `\t\t</instance>\n`;
+            });
+
+            xml += '\t</ALL_INSTANCES>\n';
+
+            const uniqueCodes = [...new Set(tags.map(t => {
+                const baseCode = t.category || (t.tag_color === 'green' ? 'Good Moment' : 'Area for Improvement');
+                const mode = t.mode || 'Team';
+                if (mode === 'Team') {
+                    return baseCode;
+                } else if (mode === 'Player') {
+                    const subject = t.subject || '';
+                    if (subject && subject !== 'Unknown') {
+                        return `${subject} – ${baseCode}`;
+                    } else {
+                        return baseCode;
+                    }
+                } else if (mode === 'Opponent') {
+                    return `OPP – ${baseCode}`;
+                } else {
+                    return baseCode;
+                }
+            }))];
+            
+            xml += '\t<ROWS>\n';
+            uniqueCodes.forEach(code => {
+                xml += `\t\t<row>\n`;
+                xml += `\t\t\t<code>${escapeXml(code)}</code>\n`;
+                xml += `\t\t\t<R>65021</R>\n`;
+                xml += `\t\t\t<G>28784</G>\n`;
+                xml += `\t\t\t<B>14135</B>\n`;
+                xml += `\t\t</row>\n`;
+            });
+            xml += '\t</ROWS>\n';
+
+            xml += '</file>';
+            return xml;
+        }
+
+        function escapeXml(str) {
+            return str.replace(/&/g, '&amp;')
+                      .replace(/</g, '&lt;')
+                      .replace(/>/g, '&gt;')
+                      .replace(/"/g, '&quot;')
+                      .replace(/'/g, '&apos;');
+        }
+
+        function exportSportscodeXML() {
+            const tags = getTags();
+            if (tags.length === 0) {
+                alert('No tags to export');
+                return;
+            }
+
+            const xml = generateSportscodeXML(tags);
+            if (!xml) {
+                alert('Failed to generate XML');
+                return;
+            }
+
+            const blob = new Blob([xml], { type: 'application/xml;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'soccer-tags-sportscode.xml');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // CSV SYNC FUNCTIONS
+        function handleCSVUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const csv = e.target.result;
+                parseCSV(csv);
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCSV(csv) {
+            const lines = csv.split('\n').filter(line => line.trim());
+            if (lines.length < 2) {
+                document.getElementById('csvUploadStatus').innerHTML = '<div class="warning-box">Invalid CSV file</div>';
+                return;
+            }
+
+            const headers = parseCSVLine(lines[0]);
+            uploadedTags = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const values = parseCSVLine(lines[i]);
+                if (values.length < headers.length) continue;
+
+                const tag = {};
+                headers.forEach((header, idx) => {
+                    tag[header] = values[idx] || '';
+                });
+
+                if (!tag.mode) {
+                    tag.mode = 'Team';
+                }
+                if (!tag.subject) {
+                    tag.subject = tag.opponent;
+                }
+
+                tag.timestamp_seconds = parseTimeToSeconds(tag.timestamp_mmss);
+                uploadedTags.push(tag);
+            }
+
+            document.getElementById('csvUploadStatus').innerHTML = 
+                `<div class="success-box">✓ Loaded ${uploadedTags.length} tags from CSV</div>`;
+            document.getElementById('csvVideoAlignmentSection').style.display = 'block';
+            updateCSVPreview();
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function updateCSVPreview() {
+            if (uploadedTags.length === 0) return;
+
+            const kickoff1Input = document.getElementById('csvKickoff1').value.trim();
+            const kickoff2Input = document.getElementById('csvKickoff2').value.trim();
+
+            if (!kickoff1Input) {
+                document.getElementById('csvAlignmentWarning').innerHTML = 
+                    '<div class="warning-box">⚠️ Please enter 1st half kickoff timestamp</div>';
+                document.getElementById('csvPreviewSection').style.display = 'none';
+                document.getElementById('csvExportSection').style.display = 'none';
+                return;
+            }
+
+            const kickoff1Seconds = parseTimeToSeconds(kickoff1Input);
+            const kickoff2Seconds = kickoff2Input ? parseTimeToSeconds(kickoff2Input) : kickoff1Seconds;
+
+            document.getElementById('csvAlignmentWarning').innerHTML = '';
+            document.getElementById('csvPreviewSection').style.display = 'block';
+            document.getElementById('csvExportSection').style.display = 'block';
+
+            const preview = uploadedTags.slice(0, 10);
+            const tbody = document.getElementById('csvPreviewBody');
+            tbody.innerHTML = preview.map(tag => {
+                const half = parseInt(tag.half);
+                const offsetSeconds = half === 1 ? kickoff1Seconds : kickoff2Seconds;
+                const videoSeconds = Math.max(0, tag.timestamp_seconds + offsetSeconds);
+                const videoTime = formatTime(videoSeconds);
+
+                return `
+                    <tr>
+                        <td>${half === 1 ? '1st' : '2nd'}</td>
+                        <td>${tag.timestamp_mmss}</td>
+                        <td>${videoTime}</td>
+                        <td>${tag.tag_color}</td>
+                        <td>${tag.category || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function generateCorrectedCSV() {
+            const kickoff1Input = document.getElementById('csvKickoff1').value.trim();
+            const kickoff2Input = document.getElementById('csvKickoff2').value.trim();
+
+            if (!kickoff1Input) return null;
+
+            const kickoff1Seconds = parseTimeToSeconds(kickoff1Input);
+            const kickoff2Seconds = kickoff2Input ? parseTimeToSeconds(kickoff2Input) : kickoff1Seconds;
+
+            let csv = 'date,mode,subject,opponent,half,match_timestamp_mmss,video_timestamp_mmss,tag_color,category,note\n';
+            
+            uploadedTags.forEach(tag => {
+                const half = parseInt(tag.half);
+                const offsetSeconds = half === 1 ? kickoff1Seconds : kickoff2Seconds;
+                const videoSeconds = Math.max(0, tag.timestamp_seconds + offsetSeconds);
+                const videoTime = formatTime(videoSeconds);
+
+                const note = (tag.note || '').replace(/"/g, '""');
+                const category = tag.category || '';
+                const mode = tag.mode || 'Team';
+                const subject = tag.subject || tag.opponent || 'Unknown';
+                const opponent = tag.opponent || 'Unknown';
+                
+                csv += `${tag.date},"${mode}","${subject}","${opponent}",${half},${tag.timestamp_mmss},${videoTime},${tag.tag_color},"${category}","${note}"\n`;
+            });
+
+            return csv;
+        }
+
+        function downloadCorrectedCSV() {
+            const csv = generateCorrectedCSV();
+            if (!csv) {
+                alert('Cannot export: missing kickoff timestamp');
+                return;
+            }
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'corrected-video-timestamps.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function copyCorrectedCSV() {
+            const csv = generateCorrectedCSV();
+            if (!csv) {
+                alert('Cannot copy: missing kickoff timestamp');
+                return;
+            }
+
+            navigator.clipboard.writeText(csv).then(() => {
+                alert('✓ Corrected CSV copied to clipboard!');
+            }).catch(() => {
+                alert('Failed to copy to clipboard');
+            });
+        }
+
+        function downloadCorrectedSportscodeXML() {
+            const kickoff1Input = document.getElementById('csvKickoff1').value.trim();
+            const kickoff2Input = document.getElementById('csvKickoff2').value.trim();
+
+            if (!kickoff1Input) {
+                alert('Cannot export: missing kickoff timestamp');
+                return;
+            }
+
+            const kickoff1Seconds = parseTimeToSeconds(kickoff1Input);
+            const kickoff2Seconds = kickoff2Input ? parseTimeToSeconds(kickoff2Input) : kickoff1Seconds;
+
+            const correctedTags = uploadedTags.map(tag => {
+                const half = parseInt(tag.half);
+                const offsetSeconds = half === 1 ? kickoff1Seconds : kickoff2Seconds;
+                const videoSeconds = Math.max(0, tag.timestamp_seconds + offsetSeconds);
+
+                return {
+                    ...tag,
+                    timestamp_seconds: videoSeconds
+                };
+            });
+
+            const xml = generateSportscodeXML(correctedTags);
+            if (!xml) {
+                alert('Failed to generate XML');
+                return;
+            }
+
+            const blob = new Blob([xml], { type: 'application/xml;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'corrected-sportscode.xml');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        document.getElementById('newCategoryInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addCategory();
+            }
+        });
+
+        // XML SYNC FUNCTIONS
+        function handleXMLUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const xmlText = e.target.result;
+                parseXML(xmlText);
+            };
+            reader.readAsText(file);
+        }
+
+        function parseXML(xmlText) {
+            try {
+                const parser = new DOMParser();
+                uploadedXMLDoc = parser.parseFromString(xmlText, 'text/xml');
+
+                const instances = uploadedXMLDoc.querySelectorAll('instance');
+                uploadedXMLInstances = [];
+
+                instances.forEach(instance => {
+                    const id = instance.querySelector('ID')?.textContent || '';
+                    const start = parseFloat(instance.querySelector('start')?.textContent || '0');
+                    const end = parseFloat(instance.querySelector('end')?.textContent || '0');
+                    const code = instance.querySelector('code')?.textContent || '';
+
+                    uploadedXMLInstances.push({
+                        element: instance,
+                        id: id,
+                        originalStart: start,
+                        originalEnd: end,
+                        code: code
+                    });
+                });
+
+                document.getElementById('xmlUploadStatus').innerHTML = 
+                    `<div class="success-box">✓ Loaded ${uploadedXMLInstances.length} instances from XML</div>`;
+                document.getElementById('xmlVideoAlignmentSection').style.display = 'block';
+                
+                document.getElementById('halfHandling').addEventListener('change', function() {
+                    document.getElementById('thresholdContainer').style.display = 
+                        this.value === 'split' ? 'block' : 'none';
+                });
+
+                updateXMLPreview();
+            } catch (err) {
+                document.getElementById('xmlUploadStatus').innerHTML = 
+                    '<div class="warning-box">Failed to parse XML: ' + err.message + '</div>';
+            }
+        }
+
+        function updateXMLPreview() {
+            if (uploadedXMLInstances.length === 0) return;
+
+            const kickoff1Input = document.getElementById('xmlKickoff1').value.trim();
+            const kickoff2Input = document.getElementById('xmlKickoff2').value.trim();
+
+            if (!kickoff1Input) {
+                document.getElementById('xmlAlignmentWarning').innerHTML = 
+                    '<div class="warning-box">⚠️ Please enter 1st half kickoff timestamp</div>';
+                document.getElementById('xmlPreviewSection').style.display = 'none';
+                document.getElementById('xmlExportSection').style.display = 'none';
+                return;
+            }
+
+            const kickoff1Seconds = parseTimeToSeconds(kickoff1Input);
+            const kickoff2Seconds = kickoff2Input ? parseTimeToSeconds(kickoff2Input) : kickoff1Seconds;
+            const halfHandling = document.getElementById('halfHandling').value;
+            const threshold = parseInt(document.getElementById('thresholdSeconds').value) || 2700;
+
+            document.getElementById('xmlAlignmentWarning').innerHTML = '';
+            document.getElementById('xmlPreviewSection').style.display = 'block';
+            document.getElementById('xmlExportSection').style.display = 'block';
+
+            const preview = uploadedXMLInstances.slice(0, 10);
+            const tbody = document.getElementById('xmlPreviewBody');
+            
+            tbody.innerHTML = preview.map(inst => {
+                let offsetSeconds;
+                if (halfHandling === 'single') {
+                    offsetSeconds = kickoff1Seconds;
+                } else {
+                    offsetSeconds = inst.originalStart >= threshold ? kickoff2Seconds : kickoff1Seconds;
+                }
+
+                const newStart = Math.max(0, inst.originalStart + offsetSeconds);
+                const newEnd = Math.max(0, inst.originalEnd + offsetSeconds);
+
+                return `
+                    <tr>
+                        <td>${inst.code}</td>
+                        <td>${inst.originalStart.toFixed(3)}</td>
+                        <td>${newStart.toFixed(3)}</td>
+                        <td>${inst.originalEnd.toFixed(3)}</td>
+                        <td>${newEnd.toFixed(3)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function downloadCorrectedXML() {
+            const kickoff1Input = document.getElementById('xmlKickoff1').value.trim();
+            const kickoff2Input = document.getElementById('xmlKickoff2').value.trim();
+
+            if (!kickoff1Input) {
+                alert('Cannot export: missing kickoff timestamp');
+                return;
+            }
+
+            const kickoff1Seconds = parseTimeToSeconds(kickoff1Input);
+            const kickoff2Seconds = kickoff2Input ? parseTimeToSeconds(kickoff2Input) : kickoff1Seconds;
+            const halfHandling = document.getElementById('halfHandling').value;
+            const threshold = parseInt(document.getElementById('thresholdSeconds').value) || 2700;
+
+            uploadedXMLInstances.forEach(inst => {
+                let offsetSeconds;
+                if (halfHandling === 'single') {
+                    offsetSeconds = kickoff1Seconds;
+                } else {
+                    offsetSeconds = inst.originalStart >= threshold ? kickoff2Seconds : kickoff1Seconds;
+                }
+
+                const newStart = Math.max(0, inst.originalStart + offsetSeconds);
+                const newEnd = Math.max(0, inst.originalEnd + offsetSeconds);
+
+                const startEl = inst.element.querySelector('start');
+                const endEl = inst.element.querySelector('end');
+
+                if (startEl) startEl.textContent = newStart.toFixed(3);
+                if (endEl) endEl.textContent = newEnd.toFixed(3);
+            });
+
+            const serializer = new XMLSerializer();
+            let xmlText = serializer.serializeToString(uploadedXMLDoc);
+
+            if (!xmlText.startsWith('<?xml')) {
+                xmlText = '<?xml version="1.0" encoding="utf-8"?>\n' + xmlText;
+            }
+
+            const blob = new Blob([xmlText], { type: 'application/xml;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'sportscode-tags-synced.xml');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initCategories();
+            updateTagCounts();
+            loadButtonLabels();
+            currentTagMode = getTagMode();
+            setTagMode(currentTagMode);
+        });
+    </script>
+</body>
+</html>
